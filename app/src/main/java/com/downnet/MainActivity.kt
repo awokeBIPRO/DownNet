@@ -209,6 +209,9 @@ fun DownNetApp(pendingUrl: String?, onPendingConsumed: () -> Unit) {
             onDismiss = { vm.dismissResult() },
         )
     }
+
+    // ===== updater UI slot =====
+    // ===== end updater UI slot =====
 }
 
 @Composable
