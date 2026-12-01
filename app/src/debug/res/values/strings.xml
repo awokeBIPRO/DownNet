@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Dev channel (com.downnet.debug) installs beside the stable app. -->
+    <string name="app_name">DownNet Dev</string>
+</resources>

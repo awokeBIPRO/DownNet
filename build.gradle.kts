@@ -15,11 +15,13 @@ buildscript {
     }
 }
 
-// Single source of truth for the app version. The in-app updater, the release
-// workflow and the update manifest all read from here — no "v" in the name;
-// that prefix belongs to the git tag alone.
-extra["downnetVersionCode"] = 1
-extra["downnetVersionName"] = "0.1.0"
+// Base version for local and dev-channel builds. Release builds take their
+// version from the pushed tag instead (release.yml passes
+// -Pdownnet.versionName=<tag without "v">), so the tag is the single source of
+// truth for what ships; this value only has to stay >= the latest tag.
+// versionCode is derived from the name (see app/build.gradle.kts) — never
+// hand-maintained.
+extra["downnetVersionName"] = "0.2.0"
 
 plugins {
     id("com.android.application") version "8.10.1" apply false

@@ -1,15 +1,22 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- A link dropping into a tray. Stays inside the 66dp adaptive-icon safe zone. -->
+<!-- A link landing in a tray: bold arrow, cyan tray. Inside the 66dp safe zone. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
     <path
-        android:pathData="M54,34 L54,56 M42,46 L54,58 L66,46 M38,64 L38,72 L70,72 L70,64"
-        android:strokeColor="#FF6FE0FF"
-        android:strokeWidth="6"
+        android:fillColor="#00000000"
+        android:pathData="M54,31 L54,62 M40.5,49.5 L54,63 L67.5,49.5"
+        android:strokeColor="#FFFFFFFF"
         android:strokeLineCap="round"
         android:strokeLineJoin="round"
-        android:fillColor="#00000000" />
+        android:strokeWidth="8.5" />
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M36,70 L36,73.5 Q36,77 39.5,77 L68.5,77 Q72,77 72,73.5 L72,70"
+        android:strokeColor="#FF6FE0FF"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:strokeWidth="7" />
 </vector>

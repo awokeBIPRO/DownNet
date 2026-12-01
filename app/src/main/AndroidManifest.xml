@@ -21,14 +21,18 @@
         android:allowBackup="false"
         android:enableOnBackInvokedCallback="true"
         android:icon="@mipmap/ic_launcher"
+        android:roundIcon="@mipmap/ic_launcher_round"
         android:label="@string/app_name"
         android:supportsRtl="true"
         android:theme="@style/Theme.DownNet"
         android:usesCleartextTraffic="false">
 
+        <!-- singleTask: one instance; links, notification taps and launcher
+             shortcuts arrive through onNewIntent instead of stacking copies. -->
         <activity
             android:name=".MainActivity"
             android:exported="true"
+            android:launchMode="singleTask"
             android:windowSoftInputMode="adjustResize">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -36,6 +40,7 @@
             </intent-filter>
         </activity>
 
+        <!-- ===== share entry points ===== -->
         <!--
             Share trampoline: receives text/plain ACTION_SEND from any app's
             share sheet, pulls the URL out, hands it to MainActivity and gets
@@ -58,5 +63,15 @@
                 android:name="android.app.shortcuts"
                 android:resource="@xml/shortcuts" />
         </activity>
+        <!-- ===== end share entry points ===== -->
+
+        <!-- ===== download engine components ===== -->
+        <!-- ===== end download engine components ===== -->
+
+        <!-- ===== updater components ===== -->
+        <!-- ===== end updater components ===== -->
+
+        <!-- ===== accounts / extractor components ===== -->
+        <!-- ===== end accounts / extractor components ===== -->
     </application>
 </manifest>

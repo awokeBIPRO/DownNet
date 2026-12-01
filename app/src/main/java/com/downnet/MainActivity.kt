@@ -53,23 +53,45 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.downnet.MainViewModel.State
 import com.downnet.ui.DownloadList
 import com.downnet.ui.QualitySheet
 import com.downnet.ui.theme.DownNetTheme
+import kotlinx.coroutines.flow.MutableStateFlow
 
 class MainActivity : ComponentActivity() {
+
+    /** A link handed over by the share trampoline, consumed exactly once. */
+    private val incomingUrl = MutableStateFlow<String?>(null)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        val incoming = intent?.getStringExtra(EXTRA_INCOMING_URL)
+        // Only a fresh launch carries a new link; a recreated activity
+        // (rotation, theme change) must not re-extract the old one.
+        if (savedInstanceState == null) consumeIntent(intent)
+        val container = (application as DownNetApplication).container
         setContent {
-            DownNetTheme {
-                DownNetApp(startUrl = incoming)
+            val settings by container.settings.settings.collectAsStateWithLifecycle()
+            DownNetTheme(settings) {
+                val pending by incomingUrl.collectAsStateWithLifecycle()
+                DownNetApp(pendingUrl = pending, onPendingConsumed = { incomingUrl.value = null })
             }
         }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        consumeIntent(intent)
+    }
+
+    private fun consumeIntent(intent: Intent?) {
+        val url = intent?.getStringExtra(EXTRA_INCOMING_URL) ?: return
+        intent.removeExtra(EXTRA_INCOMING_URL)
+        incomingUrl.value = url
     }
 
     companion object {
@@ -79,7 +101,7 @@ class MainActivity : ComponentActivity() {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun DownNetApp(startUrl: String?) {
+fun DownNetApp(pendingUrl: String?, onPendingConsumed: () -> Unit) {
     val vm: MainViewModel = viewModel()
     val context = LocalContext.current
     val state by vm.state.collectAsState()
@@ -101,8 +123,11 @@ fun DownNetApp(startUrl: String?) {
         }
     }
 
-    LaunchedEffect(startUrl) {
-        startUrl?.let { vm.onLink(it, fromShare = true) }
+    LaunchedEffect(pendingUrl) {
+        pendingUrl?.let {
+            vm.onLink(it, fromShare = true)
+            onPendingConsumed()
+        }
     }
 
     Scaffold(

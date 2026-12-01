@@ -1,15 +1,24 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Compose draws everything; these only need to exist and not flash. -->
-    <style name="Theme.DownNet" parent="android:Theme.Material.NoActionBar">
+    <!--
+        Compose draws everything; the window theme only has to match the
+        first frame so cold start never flashes the wrong brightness.
+        values-night overrides the parent and background for dark mode.
+    -->
+    <style name="Theme.DownNet" parent="android:Theme.Material.Light.NoActionBar">
         <item name="android:windowBackground">@color/window_background</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
     </style>
 
-    <!-- Trampoline variant: invisible while it routes the share intent. -->
-    <style name="Theme.DownNet.Translucent" parent="android:Theme.Material.NoActionBar">
+    <!-- Share sheet: transparent window over the app the link came from. -->
+    <style name="Theme.DownNet.Translucent" parent="android:Theme.Material.Light.NoActionBar">
         <item name="android:windowIsTranslucent">true</item>
         <item name="android:windowBackground">@android:color/transparent</item>
         <item name="android:windowNoTitle">true</item>
         <item name="android:backgroundDimEnabled">false</item>
+        <item name="android:windowAnimationStyle">@android:style/Animation</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
     </style>
 </resources>

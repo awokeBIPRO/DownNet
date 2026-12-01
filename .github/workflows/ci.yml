@@ -9,6 +9,12 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: ci-${{ github.ref }}
+  # Superseded PR/branch builds are cancelled; main builds all finish so
+  # every green commit reaches the dev channel in order.
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
 jobs:
   native:
     name: Cross-build native binaries
@@ -69,19 +75,66 @@ jobs:
         with:
           path: app/src/main/jniLibs
           key: native-${{ runner.os }}-${{ hashFiles('native/build-binaries.sh') }}
+          fail-on-cache-miss: true
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
 
       - name: Build + unit tests
-        run: ./gradlew :app:assembleDebug :app:testDebugUnitTest --stacktrace --no-daemon
+        run: >
+          ./gradlew :app:assembleDebug :app:testDebugUnitTest
+          -Pdownnet.buildNumber=${{ github.run_number }}
+          -Pdownnet.gitSha=${{ github.sha }}
+          --stacktrace --no-daemon
+
+      - name: Upload unit test reports
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: unit-test-reports
+          path: app/build/reports/tests/
+          if-no-files-found: ignore
 
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
         with:
           name: downnet-debug-apk
           path: app/build/outputs/apk/debug/app-debug.apk
-          if-no-files-found: ignore
+          if-no-files-found: error
+
+  publish-dev:
+    name: Publish to the dev channel
+    needs: build
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    concurrency:
+      group: publish-dev
+      cancel-in-progress: false
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+
+      - name: Install build-tools (aapt2 / apksigner)
+        run: |
+          SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          [ -x "$SDKMANAGER" ] || SDKMANAGER="$(command -v sdkmanager)"
+          yes | "$SDKMANAGER" --licenses >/dev/null 2>&1 || true
+          "$SDKMANAGER" --install "build-tools;35.0.0" >/dev/null
+
+      - name: Download debug APK
+        uses: actions/download-artifact@v4
+        with:
+          name: downnet-debug-apk
+          path: out
+
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash .github/scripts/publish-dev.sh out/app-debug.apk
 
   ytdlp-smoke:
     name: yt-dlp + QuickJS extraction smoke
