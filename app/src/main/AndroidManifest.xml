@@ -69,6 +69,25 @@
         <!-- ===== end download engine components ===== -->
 
         <!-- ===== updater components ===== -->
+        <activity
+            android:name=".update.UpdateActivity"
+            android:exported="false"
+            android:theme="@style/Theme.DownNet" />
+
+        <!-- PackageInstaller session status, reached only through the
+             explicit PendingIntent SessionInstaller hands to the system. -->
+        <receiver
+            android:name=".update.InstallStatusReceiver"
+            android:exported="false" />
+
+        <!-- Runs in the new version right after a self-update. -->
+        <receiver
+            android:name=".update.PackageReplacedReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
         <!-- ===== end updater components ===== -->
 
         <!-- ===== accounts / extractor components ===== -->

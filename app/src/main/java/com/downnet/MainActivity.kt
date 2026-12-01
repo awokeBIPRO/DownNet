@@ -211,6 +211,7 @@ fun DownNetApp(pendingUrl: String?, onPendingConsumed: () -> Unit) {
     }
 
     // ===== updater UI slot =====
+    com.downnet.update.ui.UpdaterOverlay()
     // ===== end updater UI slot =====
 }
 

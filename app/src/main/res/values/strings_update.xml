@@ -1,0 +1,122 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Notifications -->
+    <string name="update_channel_name">App updates</string>
+    <string name="update_channel_desc">New versions of DownNet and install confirmations</string>
+    <string name="update_notif_available_title">Update available</string>
+    <string name="update_notif_available_text">%1$s %2$s is ready to install</string>
+    <string name="update_notif_confirm_title">Tap to finish updating</string>
+    <string name="update_notif_confirm_text">Android needs your OK to update %1$s</string>
+    <string name="update_notif_updated_title">Updated to %1$s</string>
+    <string name="update_notif_updated_text">Tap to see what\'s new</string>
+
+    <!-- Update screen -->
+    <string name="update_screen_title">App update</string>
+    <string name="update_cd_back">Back</string>
+    <string name="update_hero_checking">Checking for updates…</string>
+    <string name="update_hero_checking_body">Looking for the newest %1$s build on GitHub.</string>
+    <string name="update_hero_up_to_date">You\'re up to date</string>
+    <string name="update_hero_up_to_date_body">%1$s is the newest %2$s build.</string>
+    <string name="update_checked_just_now">Checked just now</string>
+    <string name="update_checked_at">Checked %1$s</string>
+    <string name="update_hero_no_releases">No releases yet</string>
+    <string name="update_hero_no_releases_body">Nothing has been published on the %1$s channel yet.</string>
+    <string name="update_hero_failed">Couldn\'t check for updates</string>
+    <string name="update_hero_available">Update available</string>
+    <string name="update_hero_available_body">Version %1$s is ready to download.</string>
+    <string name="update_hero_skipped_body">You skipped this version. You can still install it any time.</string>
+    <string name="update_hero_downloading">Downloading update</string>
+    <string name="update_hero_downloading_body">%1$s of %2$s</string>
+    <string name="update_hero_downloading_body_unknown">%1$s downloaded</string>
+    <string name="update_hero_verifying">Verifying update</string>
+    <string name="update_hero_verifying_body">Checking the download\'s checksum and signature.</string>
+    <string name="update_hero_ready">Ready to install</string>
+    <string name="update_hero_ready_body">The update is downloaded and verified.</string>
+    <string name="update_hero_installing">Installing…</string>
+    <string name="update_hero_installing_body">%1$s closes to finish installing. Open it again from the notification once it\'s done.</string>
+    <string name="update_hero_permission">One quick permission</string>
+    <string name="update_hero_permission_body">Android asks once before %1$s may install its own updates. The update continues by itself when you come back.</string>
+    <string name="update_hero_install_failed">Update didn\'t finish</string>
+
+    <string name="update_label_version">Version</string>
+    <string name="update_label_installed">Installed</string>
+    <string name="update_label_new">New</string>
+    <string name="update_channel_dev">Dev</string>
+    <string name="update_channel_stable">Stable</string>
+    <string name="update_fact_size">Size</string>
+    <string name="update_fact_published">Published</string>
+    <string name="update_fact_build">Build</string>
+    <string name="update_verified">Checksum and signature verified</string>
+    <string name="update_whats_new">What\'s new</string>
+    <string name="update_no_changelog">No release notes for this build.</string>
+
+    <string name="update_permission_step_open">Tap Open settings</string>
+    <string name="update_permission_step_allow">Turn on Allow from this source</string>
+    <string name="update_permission_step_return">Come back, and the update continues</string>
+    <string name="update_permission_no_settings">This device has no install-permission screen. Allow DownNet to install apps in system settings.</string>
+    <string name="update_no_browser">No app can open the release page</string>
+
+    <!-- Actions -->
+    <string name="update_action_check">Check again</string>
+    <string name="update_action_retry_check">Try again</string>
+    <string name="update_action_checking">Checking…</string>
+    <string name="update_action_download">Download &amp; install</string>
+    <string name="update_action_download_size">Download &amp; install · %1$s</string>
+    <string name="update_action_downloading">Downloading %1$d%%</string>
+    <string name="update_action_downloading_unknown">Downloading…</string>
+    <string name="update_action_verifying">Verifying…</string>
+    <string name="update_action_install">Install</string>
+    <string name="update_action_installing">Installing…</string>
+    <string name="update_action_open_settings">Open settings</string>
+    <string name="update_action_retry">Retry</string>
+    <string name="update_action_skip">Skip this version</string>
+    <string name="update_action_view_github">View on GitHub</string>
+    <string name="update_action_cancel_download">Cancel download</string>
+    <string name="update_action_not_now">Not now</string>
+
+    <!-- Metered network -->
+    <string name="update_metered_title">Download on mobile data?</string>
+    <string name="update_metered_body">You\'re on a metered connection. The update is %1$s.</string>
+    <string name="update_metered_body_unknown">You\'re on a metered connection.</string>
+    <string name="update_metered_confirm">Download anyway</string>
+    <string name="update_metered_cancel">Wait for Wi-Fi</string>
+
+    <!-- Failures -->
+    <string name="update_error_network">Couldn\'t reach GitHub. Check your connection and try again.</string>
+    <string name="update_error_server">GitHub answered with an error. Try again in a moment.</string>
+    <string name="update_error_rate_limited">GitHub is limiting requests right now. Try again in a few minutes.</string>
+    <string name="update_error_bad_manifest">The published update information is invalid, so nothing was downloaded.</string>
+    <string name="update_error_storage">Not enough free storage for the update.</string>
+    <string name="update_error_incomplete">The download was incomplete. Try again.</string>
+    <string name="update_error_checksum">The download doesn\'t match its published checksum, so it was discarded.</string>
+    <string name="update_error_unreadable">The download isn\'t a valid app package, so it was discarded.</string>
+    <string name="update_error_wrong_package">The download is a different app, so it was discarded.</string>
+    <string name="update_error_signature">The download isn\'t signed with this app\'s key, so it was discarded.</string>
+    <string name="update_error_not_newer">The download isn\'t newer than the installed version.</string>
+    <string name="update_error_apk_missing">The downloaded update is gone. Download it again.</string>
+    <string name="update_error_install_blocked">Android or a device policy blocked the installation.</string>
+    <string name="update_error_install_conflict">The update conflicts with the installed app. If this keeps happening, reinstall from the release page.</string>
+    <string name="update_error_install_incompatible">This update isn\'t compatible with this device.</string>
+    <string name="update_error_install_invalid">Android rejected the update package as invalid.</string>
+    <string name="update_error_install_storage">Not enough storage to install the update.</string>
+    <string name="update_error_install_timeout">The installation timed out. Try again.</string>
+    <string name="update_error_install_failed">The installation failed.</string>
+    <string name="update_error_unexpected">Something unexpected went wrong.</string>
+    <string name="update_error_detail">Details: %1$s</string>
+
+    <!-- Banner -->
+    <string name="update_banner_available">Update available</string>
+    <string name="update_banner_downloading">Downloading update · %1$d%%</string>
+    <string name="update_banner_downloading_unknown">Downloading update…</string>
+    <string name="update_banner_verifying">Verifying update…</string>
+    <string name="update_banner_ready">Update ready to install</string>
+    <string name="update_banner_installing">Installing update…</string>
+    <string name="update_banner_permission">Update waiting for permission</string>
+    <string name="update_banner_failed">Update didn\'t finish</string>
+    <string name="update_banner_subtitle">%1$s %2$s · Tap for details</string>
+
+    <!-- What's new -->
+    <string name="update_whats_new_title">What\'s new</string>
+    <string name="update_whats_new_subtitle">%1$s %2$s is now installed</string>
+    <string name="update_whats_new_done">Got it</string>
+</resources>

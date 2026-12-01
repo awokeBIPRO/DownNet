@@ -46,6 +46,10 @@ class AppContainer(context: Context) {
     // ===== end download engine =====
 
     // ===== updater =====
+    /** Self-update from GitHub Releases; creating it wipes the update staging directory. */
+    val updater: com.downnet.update.UpdaterModule by lazy {
+        com.downnet.update.UpdaterModule(appContext, httpClient)
+    }
     // ===== end updater =====
 
     // ===== accounts =====

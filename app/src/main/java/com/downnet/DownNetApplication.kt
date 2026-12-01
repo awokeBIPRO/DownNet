@@ -26,6 +26,9 @@ class DownNetApplication : Application() {
         // ===== end download engine init =====
 
         // ===== updater init =====
+        // Updates channel, foreground hooks (permission resume, 6 h check)
+        // and the daily background check that follows the setting.
+        container.updater.start(this, container.settings)
         // ===== end updater init =====
 
         // ===== accounts / extractor init =====
