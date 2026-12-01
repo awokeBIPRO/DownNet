@@ -210,7 +210,7 @@ class UpdateRepositoryTest {
     }
 
     @Test
-    fun `download, verify and install; a dismissed dialog keeps the verified APK`() = runTest {
+    fun `download, verify and install, and a dismissed dialog keeps the verified APK`() = runTest {
         val repo = offering()
         repo.startUpdate()
         advanceUntilIdle()

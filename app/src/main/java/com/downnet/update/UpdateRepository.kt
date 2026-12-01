@@ -168,9 +168,11 @@ class UpdateRepository(
 
     fun skipRelease() {
         scope.launch {
-            val current = _state.value
-            if (current !is UpdateState.Available && current !is UpdateState.InstallFailed) return@launch
-            val release = (current as UpdateState.WithRelease).release
+            val release = when (val current = _state.value) {
+                is UpdateState.Available -> current.release
+                is UpdateState.InstallFailed -> current.release
+                else -> return@launch
+            }
             store.skippedVersionCode = release.versionCode
             _state.value = UpdateState.Available(release, skipped = true)
         }
