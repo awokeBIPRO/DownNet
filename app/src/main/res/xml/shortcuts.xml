@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <share-target android:targetClass="com.downnet.app.ShareReceiverActivity">
+        <data android:mimeType="text/plain" />
+        <category android:name="com.downnet.app.category.QUICK_DOWNLOAD" />
+    </share-target>
+    <share-target android:targetClass="com.downnet.app.ShareReceiverActivity">
+        <data android:mimeType="text/plain" />
+        <category android:name="com.downnet.app.category.AUDIO_DOWNLOAD" />
+    </share-target>
+</shortcuts>

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">DownNet</string>
+    <string name="share_label">DownNet</string>
+    <string name="shortcut_quick_download">Quick Download</string>
+    <string name="shortcut_audio_download">Audio Only</string>
+</resources>
