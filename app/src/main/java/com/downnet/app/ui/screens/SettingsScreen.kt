@@ -175,7 +175,11 @@ fun SettingsScreen(
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
-                        Text("Extractor Engine (yt-dlp)", style = MaterialTheme.typography.titleMedium)
+                        Text(
+                            text = "Extractor Engine (yt-dlp)",
+                            style = MaterialTheme.typography.titleMedium,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
                         Text(
                             text = "Version: ${settings.ytDlpVersion} • Tap to hot-update without reinstalling APK",
                             style = MaterialTheme.typography.bodyMedium,
@@ -201,7 +205,11 @@ fun SettingsScreen(
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
-                        Text("Check for App Updates", style = MaterialTheme.typography.titleMedium)
+                        Text(
+                            text = "Check for App Updates",
+                            style = MaterialTheme.typography.titleMedium,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
                         Text(
                             text = "Installed: v${BuildConfig.VERSION_NAME}",
                             style = MaterialTheme.typography.bodyMedium,
@@ -226,7 +234,11 @@ fun SettingsScreen(
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
-                        Text("GitHub Release Source", style = MaterialTheme.typography.titleMedium)
+                        Text(
+                            text = "GitHub Release Source",
+                            style = MaterialTheme.typography.titleMedium,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
                         val repoLabel = if (settings.githubOwner.isNotBlank()) {
                             "${settings.githubOwner}/${settings.githubRepo}"
                         } else {

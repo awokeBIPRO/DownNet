@@ -102,10 +102,13 @@ class MainActivity : ComponentActivity() {
             }
 
             DownNetTheme(dynamicColor = settings.dynamicColor) {
+                androidx.compose.material3.Surface(
+                    modifier = Modifier.fillMaxSize(),
+                    color = MaterialTheme.colorScheme.background,
+                    contentColor = MaterialTheme.colorScheme.onBackground
+                ) {
                 Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .background(MaterialTheme.colorScheme.background)
+                    modifier = Modifier.fillMaxSize()
                 ) {
                     Box(
                         modifier = Modifier
@@ -218,6 +221,7 @@ class MainActivity : ComponentActivity() {
                             onDismiss = { showCookieLogin = false }
                         )
                     }
+                }
                 }
             }
         }

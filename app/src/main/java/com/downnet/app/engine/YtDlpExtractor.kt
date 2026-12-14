@@ -4,6 +4,7 @@ import android.content.Context
 import com.downnet.app.data.model.MediaFormatOption
 import com.downnet.app.data.model.MediaInfo
 import com.downnet.app.data.model.MediaKind
+import com.downnet.app.data.prefs.SettingsStore
 import com.downnet.app.util.UrlUtils
 import com.yausername.aria2c.Aria2c
 import com.yausername.ffmpeg.FFmpeg
@@ -28,6 +29,12 @@ object YtDlpExtractor {
             runCatching { FFmpeg.getInstance().init(appCtx) }
             runCatching { Aria2c.getInstance().init(appCtx) }
             initialized = true
+            runCatching {
+                val ver = YoutubeDL.getInstance().version(appCtx)
+                if (!ver.isNullOrBlank()) {
+                    SettingsStore(appCtx).setYtDlpVersion(ver)
+                }
+            }
         }
     }
 
@@ -113,14 +120,17 @@ object YtDlpExtractor {
                 )
             }
 
-            // Fallback "Best Quality" option if site didn't report heights cleanly
+            // Fallback "Best Quality" option if site didn't report heights cleanly (e.g., Instagram Reels)
             if (options.isEmpty()) {
+                val directFallback = info.url?.takeIf { isDirectHttpStream(it) }
                 options += MediaFormatOption(
                     id = "yt_best",
-                    label = "Best Quality",
-                    ext = "mp4",
+                    label = if (info.height > 0) "${info.height}p" else "Best Quality",
+                    ext = info.ext?.takeIf { it.isNotBlank() } ?: "mp4",
                     kind = MediaKind.VIDEO,
-                    height = 1080,
+                    height = info.height.takeIf { it > 0 } ?: 1080,
+                    estimatedBytes = info.fileSize.takeIf { it > 0 } ?: info.fileSizeApproximate,
+                    directUrl = directFallback,
                     formatSelector = "bestvideo[ext=mp4]+bestaudio[ext=m4a]/best[ext=mp4]/best"
                 )
             }
@@ -161,15 +171,43 @@ object YtDlpExtractor {
 
     suspend fun hotUpdateEngine(context: Context): String = withContext(Dispatchers.IO) {
         ensureInitialized(context)
-        val status = YoutubeDL.getInstance().updateYoutubeDL(
-            context.applicationContext,
-            YoutubeDL.UpdateChannel.NIGHTLY
-        )
-        val version = runCatching { YoutubeDL.getInstance().version(context.applicationContext) }.getOrNull()
-        when (status) {
+        val appCtx = context.applicationContext
+        val status = runCatching {
+            YoutubeDL.getInstance().updateYoutubeDL(appCtx, YoutubeDL.UpdateChannel.NIGHTLY)
+        }.getOrElse {
+            YoutubeDL.getInstance().updateYoutubeDL(appCtx, YoutubeDL.UpdateChannel.STABLE)
+        }
+        val version = runCatching { YoutubeDL.getInstance().version(appCtx) }.getOrNull()
+        val label = when (status) {
             YoutubeDL.UpdateStatus.DONE -> version ?: "Updated"
             YoutubeDL.UpdateStatus.ALREADY_UP_TO_DATE -> version ?: "Up to date"
             else -> version ?: "Bundled"
+        }
+        if (!version.isNullOrBlank()) {
+            runCatching { SettingsStore(appCtx).setYtDlpVersion(version) }
+        }
+        label
+    }
+
+    fun describeError(err: Throwable): String {
+        val raw = generateSequence(err) { it.cause }
+            .mapNotNull { it.message?.takeIf { m -> m.isNotBlank() } }
+            .lastOrNull()
+            ?: err.javaClass.simpleName
+
+        val ytErrorLine = raw.lineSequence()
+            .map { it.trim() }
+            .lastOrNull { it.startsWith("ERROR:", ignoreCase = true) }
+            ?.removePrefix("ERROR:")
+            ?.trim()
+
+        val concise = (ytErrorLine ?: raw).trim().take(240)
+        return when {
+            concise.contains("login required", ignoreCase = true) ||
+                concise.contains("Sign in to confirm", ignoreCase = true) ||
+                concise.contains("rate-limit", ignoreCase = true) ->
+                "$concise\n\nTip: Sign in locally in Settings → Private & Login-Walled Links, or tap Extractor Engine (yt-dlp) to hot-update."
+            else -> concise.ifBlank { "Failed to resolve media link" }
         }
     }
 

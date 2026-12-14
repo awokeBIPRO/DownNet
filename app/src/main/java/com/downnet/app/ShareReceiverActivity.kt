@@ -120,7 +120,7 @@ class ShareReceiverActivity : ComponentActivity() {
                         onFailure = { err ->
                             ExtractionUiState.Error(
                                 url = targetUrl,
-                                message = err.message ?: "Could not extract media"
+                                message = com.downnet.app.engine.YtDlpExtractor.describeError(err)
                             )
                         }
                     )

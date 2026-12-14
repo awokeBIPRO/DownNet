@@ -97,7 +97,7 @@ class DownNetViewModel(app: Application) : AndroidViewModel(app) {
                 onFailure = { err ->
                     ExtractionUiState.Error(
                         url = cleanUrl,
-                        message = err.message ?: "Failed to resolve media link"
+                        message = YtDlpExtractor.describeError(err)
                     )
                 }
             )
