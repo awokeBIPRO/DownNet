@@ -15,7 +15,8 @@ import kotlinx.coroutines.flow.map
 private val Context.dataStore by preferencesDataStore(name = "downnet_settings")
 
 data class UserSettings(
-    val defaultQuality: Int = 1080,
+    val defaultQuality: Int = QUALITY_BEST,
+    val autoDownloadMode: Boolean = false,
     val oneTapShareMode: Boolean = false,
     val dynamicColor: Boolean = true,
     val reduceBlur: Boolean = false,
@@ -26,11 +27,23 @@ data class UserSettings(
     val ignoredUpdateVersion: String = "",
     val lastUpdateCheckMs: Long = 0L,
     val ytDlpVersion: String = "Bundled"
-)
+) {
+    val qualityLabel: String
+        get() = when {
+            defaultQuality <= QUALITY_BEST -> "Best"
+            defaultQuality >= 2160 -> "4K"
+            else -> "${defaultQuality}p"
+        }
+
+    companion object {
+        const val QUALITY_BEST = 0
+    }
+}
 
 class SettingsStore(private val context: Context) {
     private object Keys {
         val DEFAULT_QUALITY = intPreferencesKey("default_quality")
+        val AUTO_DOWNLOAD_MODE = booleanPreferencesKey("auto_download_mode")
         val ONE_TAP_SHARE = booleanPreferencesKey("one_tap_share")
         val DYNAMIC_COLOR = booleanPreferencesKey("dynamic_color")
         val REDUCE_BLUR = booleanPreferencesKey("reduce_blur")
@@ -45,7 +58,8 @@ class SettingsStore(private val context: Context) {
 
     val settingsFlow: Flow<UserSettings> = context.dataStore.data.map { prefs ->
         UserSettings(
-            defaultQuality = prefs[Keys.DEFAULT_QUALITY] ?: 1080,
+            defaultQuality = prefs[Keys.DEFAULT_QUALITY] ?: UserSettings.QUALITY_BEST,
+            autoDownloadMode = prefs[Keys.AUTO_DOWNLOAD_MODE] ?: false,
             oneTapShareMode = prefs[Keys.ONE_TAP_SHARE] ?: false,
             dynamicColor = prefs[Keys.DYNAMIC_COLOR] ?: true,
             reduceBlur = prefs[Keys.REDUCE_BLUR] ?: false,
@@ -63,6 +77,10 @@ class SettingsStore(private val context: Context) {
 
     suspend fun setDefaultQuality(height: Int) {
         context.dataStore.edit { it[Keys.DEFAULT_QUALITY] = height }
+    }
+
+    suspend fun setAutoDownloadMode(enabled: Boolean) {
+        context.dataStore.edit { it[Keys.AUTO_DOWNLOAD_MODE] = enabled }
     }
 
     suspend fun setOneTapShareMode(enabled: Boolean) {

@@ -44,6 +44,7 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -75,7 +76,11 @@ fun HomeScreen(
     clipboardUrl: String?,
     allDownloads: List<DownloadEntity>,
     availableUpdate: UpdateInfo?,
+    autoModeEnabled: Boolean,
+    preferredQualityLabel: String,
+    onToggleAutoMode: (Boolean) -> Unit,
     onExtractUrl: (String) -> Unit,
+    onAutoGrabUrl: (String) -> Unit,
     onDismissClipboard: () -> Unit,
     onCancelDownload: (String) -> Unit,
     onClearFailed: () -> Unit,
@@ -84,6 +89,16 @@ fun HomeScreen(
 ) {
     var inputUrl by rememberSaveable { mutableStateOf("") }
     val clipboardManager = LocalClipboardManager.current
+
+    fun submitUrl(raw: String, clearInput: Boolean = false) {
+        if (raw.isBlank()) return
+        if (autoModeEnabled) {
+            onAutoGrabUrl(raw)
+            if (clearInput) inputUrl = ""
+        } else {
+            onExtractUrl(raw)
+        }
+    }
 
     val active = allDownloads.filter {
         it.downloadStatus in setOf(
@@ -168,7 +183,7 @@ fun HomeScreen(
                             .border(1.dp, accent.copy(alpha = 0.4f), RoundedCornerShape(18.dp))
                             .clickable {
                                 onDismissClipboard()
-                                onExtractUrl(url)
+                                submitUrl(url)
                             }
                             .padding(horizontal = 14.dp, vertical = 12.dp),
                         verticalAlignment = Alignment.CenterVertically,
@@ -256,7 +271,7 @@ fun HomeScreen(
                     shape = RoundedCornerShape(16.dp),
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Go),
                     keyboardActions = KeyboardActions(onGo = {
-                        if (inputUrl.isNotBlank()) onExtractUrl(inputUrl)
+                        submitUrl(inputUrl, clearInput = true)
                     }),
                     colors = OutlinedTextFieldDefaults.colors(
                         focusedBorderColor = MaterialTheme.colorScheme.primary,
@@ -265,12 +280,57 @@ fun HomeScreen(
                     modifier = Modifier.fillMaxWidth()
                 )
 
+                // Auto Mode toggle row
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(
+                            if (autoModeEnabled) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f)
+                            else MaterialTheme.colorScheme.surface.copy(alpha = 0.6f)
+                        )
+                        .border(
+                            width = 1.dp,
+                            color = if (autoModeEnabled) MaterialTheme.colorScheme.primary.copy(alpha = 0.55f)
+                            else MaterialTheme.colorScheme.outlineVariant,
+                            shape = RoundedCornerShape(14.dp)
+                        )
+                        .clickable { onToggleAutoMode(!autoModeEnabled) }
+                        .padding(horizontal = 12.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Bolt,
+                        contentDescription = null,
+                        tint = if (autoModeEnabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(20.dp)
+                    )
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = "Auto Mode",
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                        Text(
+                            text = if (autoModeEnabled) "Enter link & leave — fetches & downloads $preferredQualityLabel in background"
+                            else "Skip waiting: fetch & download $preferredQualityLabel automatically in background",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    Switch(
+                        checked = autoModeEnabled,
+                        onCheckedChange = onToggleAutoMode
+                    )
+                }
+
                 Button(
                     onClick = {
                         val target = inputUrl.ifBlank { clipboardManager.getText()?.text.orEmpty() }
                         if (target.isNotBlank()) {
-                            inputUrl = target
-                            onExtractUrl(target)
+                            if (!autoModeEnabled) inputUrl = target
+                            submitUrl(target, clearInput = true)
                         }
                     },
                     modifier = Modifier
@@ -278,9 +338,16 @@ fun HomeScreen(
                         .height(50.dp),
                     shape = RoundedCornerShape(15.dp)
                 ) {
-                    Icon(Icons.Rounded.Download, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Icon(
+                        imageVector = if (autoModeEnabled) Icons.Rounded.Bolt else Icons.Rounded.Download,
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp)
+                    )
                     Spacer(Modifier.width(8.dp))
-                    Text("Grab Media", style = MaterialTheme.typography.titleMedium)
+                    Text(
+                        text = if (autoModeEnabled) "Auto Grab ($preferredQualityLabel)" else "Grab Media",
+                        style = MaterialTheme.typography.titleMedium
+                    )
                 }
             }
         }
@@ -320,7 +387,7 @@ fun HomeScreen(
                 }
             }
             items(failedOrCancelled, key = { it.id }) { item ->
-                FailedDownloadCard(item = item, onRetry = { onExtractUrl(item.sourceUrl) })
+                FailedDownloadCard(item = item, onRetry = { submitUrl(item.sourceUrl) })
             }
         }
 

@@ -189,25 +189,36 @@ fun FormatSelectorSheetContent(
 
                     var selectedKind by remember(info) { mutableStateOf(availableTabs.first()) }
                     val formatsForTab = remember(info, selectedKind) {
-                        info.formats.filter { it.kind == selectedKind }
+                        val base = info.formats.filter { it.kind == selectedKind }
+                        if (selectedKind == MediaKind.VIDEO && base.isNotEmpty()) {
+                            val top = base.maxWithOrNull(compareBy<MediaFormatOption> { it.height }.thenBy { it.bitrateKbps })!!
+                            val bestOption = top.copy(
+                                id = "best_auto_${top.id}",
+                                label = if (top.height > 0) "Best (${top.label})" else "Best Quality"
+                            )
+                            if (base.size > 1) listOf(bestOption) + base else listOf(bestOption)
+                        } else {
+                            base
+                        }
+                    }
+                    fun pickDefaultFormat(): MediaFormatOption? = if (selectedKind == MediaKind.VIDEO) {
+                        if (defaultQualityHeight <= com.downnet.app.data.prefs.UserSettings.QUALITY_BEST) {
+                            formatsForTab.firstOrNull()
+                        } else {
+                            formatsForTab
+                                .filter { !it.id.startsWith("best_auto_") && it.height in 1..defaultQualityHeight }
+                                .maxByOrNull { it.height }
+                                ?: formatsForTab.firstOrNull()
+                        }
+                    } else {
+                        formatsForTab.firstOrNull()
                     }
                     var selectedFormat by remember(info, selectedKind) {
-                        val defaultPick = if (selectedKind == MediaKind.VIDEO) {
-                            formatsForTab.filter { it.height in 1..defaultQualityHeight }.maxByOrNull { it.height }
-                                ?: formatsForTab.firstOrNull()
-                        } else {
-                            formatsForTab.firstOrNull()
-                        }
-                        mutableStateOf(defaultPick)
+                        mutableStateOf(pickDefaultFormat())
                     }
 
                     LaunchedEffect(selectedKind, info) {
-                        selectedFormat = if (selectedKind == MediaKind.VIDEO) {
-                            formatsForTab.filter { it.height in 1..defaultQualityHeight }.maxByOrNull { it.height }
-                                ?: formatsForTab.firstOrNull()
-                        } else {
-                            formatsForTab.firstOrNull()
-                        }
+                        selectedFormat = pickDefaultFormat()
                     }
 
                     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {

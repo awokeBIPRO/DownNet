@@ -80,7 +80,7 @@ class ShareReceiverActivity : ComponentActivity() {
             val prefs = settingsStore.current()
             val isQuickShortcut = shortcutId == DirectShareManager.SHORTCUT_QUICK_DOWNLOAD
             val isAudioShortcut = shortcutId == DirectShareManager.SHORTCUT_AUDIO_ONLY
-            val shouldBackground = isQuickShortcut || isAudioShortcut || externalBackground || prefs.oneTapShareMode
+            val shouldBackground = isQuickShortcut || isAudioShortcut || externalBackground || prefs.oneTapShareMode || prefs.autoDownloadMode
 
             if (shouldBackground) {
                 val audioOnly = isAudioShortcut || externalType.equals("audio", ignoreCase = true)
@@ -91,7 +91,11 @@ class ShareReceiverActivity : ComponentActivity() {
                     audioOnly = audioOnly,
                     maxHeight = maxHeight
                 )
-                val msg = if (audioOnly) "DownNet: Grabbing audio..." else "DownNet: Downloading in background..."
+                val msg = if (audioOnly) {
+                    "DownNet: Grabbing audio in background..."
+                } else {
+                    "DownNet: Auto-downloading (${prefs.qualityLabel}) in background..."
+                }
                 Toast.makeText(applicationContext, msg, Toast.LENGTH_SHORT).show()
                 finish()
                 return@launch

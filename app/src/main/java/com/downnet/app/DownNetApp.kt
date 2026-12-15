@@ -56,12 +56,22 @@ class DownNetApp : Application() {
             description = "Notifications when a new DownNet release is available"
         }
 
+        val completedChannel = NotificationChannel(
+            CHANNEL_COMPLETE,
+            "Completed Downloads",
+            NotificationManager.IMPORTANCE_DEFAULT
+        ).apply {
+            description = "Notifications when background downloads finish"
+        }
+
         nm.createNotificationChannel(downloadsChannel)
         nm.createNotificationChannel(updatesChannel)
+        nm.createNotificationChannel(completedChannel)
     }
 
     companion object {
         const val CHANNEL_DOWNLOADS = "downnet_downloads"
         const val CHANNEL_UPDATES = "downnet_updates"
+        const val CHANNEL_COMPLETE = "downnet_complete"
     }
 }

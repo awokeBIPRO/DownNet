@@ -1,12 +1,16 @@
 package com.downnet.app.engine
 
+import android.Manifest
 import android.app.Notification
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.content.pm.ServiceInfo
 import android.os.Build
 import androidx.core.app.NotificationCompat
+import androidx.core.app.NotificationManagerCompat
+import androidx.core.content.ContextCompat
 import androidx.work.CoroutineWorker
 import androidx.work.Data
 import androidx.work.ForegroundInfo
@@ -24,6 +28,7 @@ import com.downnet.app.data.model.MediaFormatOption
 import com.downnet.app.data.model.MediaInfo
 import com.downnet.app.data.model.MediaKind
 import com.downnet.app.data.prefs.SettingsStore
+import com.downnet.app.data.prefs.UserSettings
 import com.downnet.app.util.FormatUtils
 import com.yausername.youtubedl_android.YoutubeDL
 import com.yausername.youtubedl_android.YoutubeDLRequest
@@ -52,7 +57,7 @@ class DownloadWorker(
         val formatJson = inputData.getString(KEY_FORMAT_JSON)
         val carouselJson = inputData.getString(KEY_CAROUSEL_JSON)
         val quickAudioOnly = inputData.getBoolean(KEY_QUICK_AUDIO, false)
-        val quickMaxHeight = inputData.getInt(KEY_QUICK_HEIGHT, 1080)
+        val quickMaxHeight = inputData.getInt(KEY_QUICK_HEIGHT, UserSettings.QUALITY_BEST)
 
         val workDir = File(applicationContext.cacheDir, "downloads/$downloadId").apply { mkdirs() }
         val notifId = downloadId.hashCode() and 0x7FFFFFFF
@@ -65,31 +70,41 @@ class DownloadWorker(
             var carousel = carouselJson?.let { runCatching { json.decodeFromString<List<CarouselItem>>(it) }.getOrNull() }.orEmpty()
             var finalTitle = title
 
-            // Quick-download mode (1-tap share or Morphe external downloader) needs extraction first
+            // Auto / Quick-download mode: resolve metadata & pick best/preferred format right inside the background worker
             if (chosenFormat == null && carousel.isEmpty()) {
                 dao.updateProgress(downloadId, DownloadStatus.EXTRACTING.name, 0.05f, 0, 0, 0, 0)
-                setForeground(createForegroundInfo(notifId, finalTitle, "Resolving media...", 5, true))
+                setForeground(createForegroundInfo(notifId, finalTitle, "Fetching media info...", 5, true))
                 val extracted = MediaExtractor().extract(applicationContext, sourceUrl, userSettings.useCookies).getOrThrow()
                 finalTitle = extracted.title
-                dao.upsert(
-                    (dao.getById(downloadId) ?: DownloadEntity(id = downloadId, sourceUrl = sourceUrl, title = finalTitle)).copy(
-                        title = extracted.title,
-                        author = extracted.author,
-                        thumbnailUrl = extracted.thumbnailUrl,
-                        platform = extracted.platform.name
-                    )
-                )
                 if (extracted.carouselItems.isNotEmpty() && !quickAudioOnly) {
                     carousel = extracted.carouselItems
                 } else {
                     chosenFormat = pickQuickFormat(extracted, quickAudioOnly, quickMaxHeight)
                 }
+                val resolvedQuality = chosenFormat?.label
+                    ?: if (carousel.isNotEmpty()) "${carousel.size} Photos" else "Best"
+                val resolvedKind = chosenFormat?.kind
+                    ?: carousel.firstOrNull()?.kind
+                    ?: if (quickAudioOnly) MediaKind.AUDIO else MediaKind.VIDEO
+
+                dao.upsert(
+                    (dao.getById(downloadId) ?: DownloadEntity(id = downloadId, sourceUrl = sourceUrl, title = finalTitle)).copy(
+                        title = extracted.title,
+                        author = extracted.author,
+                        thumbnailUrl = extracted.thumbnailUrl,
+                        platform = extracted.platform.name,
+                        kind = resolvedKind.name,
+                        qualityLabel = resolvedQuality
+                    )
+                )
             }
 
             if (carousel.isNotEmpty()) {
                 executeCarouselDownload(downloadId, notifId, finalTitle, carousel, workDir)
+                postCompletionNotification(notifId, finalTitle, "${carousel.size} photo(s) saved to Gallery")
             } else if (chosenFormat != null) {
                 executeSingleFormatDownload(downloadId, notifId, sourceUrl, finalTitle, chosenFormat, userSettings.useCookies, workDir)
+                postCompletionNotification(notifId, finalTitle, "${chosenFormat.label} saved to Gallery")
             } else {
                 throw IllegalStateException("No downloadable media format found")
             }
@@ -99,7 +114,7 @@ class DownloadWorker(
             dao.markTerminal(downloadId, DownloadStatus.CANCELLED.name, "Cancelled")
             throw ce
         } catch (e: Throwable) {
-            dao.markTerminal(downloadId, DownloadStatus.FAILED.name, e.message ?: "Download failed")
+            dao.markTerminal(downloadId, DownloadStatus.FAILED.name, YtDlpExtractor.describeError(e))
             Result.failure()
         } finally {
             runCatching { workDir.deleteRecursively() }
@@ -276,9 +291,37 @@ class DownloadWorker(
             return info.formats.firstOrNull { it.kind == MediaKind.AUDIO }
         }
         val videos = info.formats.filter { it.kind == MediaKind.VIDEO }
+        if (maxHeight <= UserSettings.QUALITY_BEST) {
+            return videos.maxWithOrNull(compareBy<MediaFormatOption> { it.height }.thenBy { it.bitrateKbps })
+                ?: info.formats.firstOrNull()
+        }
         return videos.filter { it.height in 1..maxHeight }.maxByOrNull { it.height }
-            ?: videos.maxByOrNull { it.height }
+            ?: videos.maxWithOrNull(compareBy<MediaFormatOption> { it.height }.thenBy { it.bitrateKbps })
             ?: info.formats.firstOrNull()
+    }
+
+    private fun postCompletionNotification(notifId: Int, title: String, detail: String) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            ContextCompat.checkSelfPermission(applicationContext, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+        ) {
+            return
+        }
+        val openIntent = PendingIntent.getActivity(
+            applicationContext,
+            notifId + 1,
+            Intent(applicationContext, MainActivity::class.java),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+        val notification = NotificationCompat.Builder(applicationContext, DownNetApp.CHANNEL_COMPLETE)
+            .setSmallIcon(R.drawable.ic_shortcut_download)
+            .setContentTitle("Downloaded: $title")
+            .setContentText(detail)
+            .setAutoCancel(true)
+            .setContentIntent(openIntent)
+            .build()
+        runCatching {
+            NotificationManagerCompat.from(applicationContext).notify(notifId xor 0x55AA55, notification)
+        }
     }
 
     private fun createForegroundInfo(
@@ -373,11 +416,17 @@ class DownloadWorker(
             context: Context,
             sourceUrl: String,
             audioOnly: Boolean,
-            maxHeight: Int = 1080
+            maxHeight: Int = UserSettings.QUALITY_BEST
         ): String {
             val id = UUID.randomUUID().toString()
             val dao = DownNetDatabase.getInstance(context).downloadDao()
             val platform = com.downnet.app.util.UrlUtils.detectPlatform(sourceUrl)
+            val label = when {
+                audioOnly -> "Audio"
+                maxHeight <= UserSettings.QUALITY_BEST -> "Best"
+                maxHeight >= 2160 -> "4K"
+                else -> "${maxHeight}p"
+            }
 
             dao.upsert(
                 DownloadEntity(
@@ -386,7 +435,7 @@ class DownloadWorker(
                     title = "Fetching ${platform.displayName} link...",
                     platform = platform.name,
                     kind = if (audioOnly) MediaKind.AUDIO.name else MediaKind.VIDEO.name,
-                    qualityLabel = if (audioOnly) "Audio" else "${maxHeight}p",
+                    qualityLabel = label,
                     status = DownloadStatus.EXTRACTING.name
                 )
             )

@@ -104,6 +104,24 @@ class DownNetViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    fun autoGrabUrl(rawInput: String, audioOnly: Boolean = false) {
+        val cleanUrl = UrlUtils.extractFirstUrl(rawInput)
+        if (cleanUrl == null) {
+            _statusBanner.value = "Please paste a valid media link"
+            return
+        }
+        viewModelScope.launch {
+            val quality = settings.value.defaultQuality
+            DownloadWorker.enqueueQuick(
+                context = context,
+                sourceUrl = cleanUrl,
+                audioOnly = audioOnly,
+                maxHeight = quality
+            )
+            _statusBanner.value = "Queued in background (${settings.value.qualityLabel}) — you can leave the app"
+        }
+    }
+
     fun dismissExtractionSheet() {
         _extractionState.value = ExtractionUiState.Idle
     }
@@ -149,6 +167,7 @@ class DownNetViewModel(app: Application) : AndroidViewModel(app) {
 
     // Settings mutations
     fun setDefaultQuality(height: Int) = viewModelScope.launch { settingsStore.setDefaultQuality(height) }
+    fun setAutoDownloadMode(enabled: Boolean) = viewModelScope.launch { settingsStore.setAutoDownloadMode(enabled) }
     fun setOneTapShareMode(enabled: Boolean) = viewModelScope.launch { settingsStore.setOneTapShareMode(enabled) }
     fun setDynamicColor(enabled: Boolean) = viewModelScope.launch { settingsStore.setDynamicColor(enabled) }
     fun setReduceBlur(enabled: Boolean) = viewModelScope.launch { settingsStore.setReduceBlur(enabled) }

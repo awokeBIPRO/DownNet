@@ -4,6 +4,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -45,6 +47,7 @@ import androidx.compose.ui.unit.dp
 import com.downnet.app.BuildConfig
 import com.downnet.app.data.prefs.UserSettings
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun SettingsScreen(
     settings: UserSettings,
@@ -52,6 +55,7 @@ fun SettingsScreen(
     isUpdatingEngine: Boolean,
     isCheckingUpdate: Boolean,
     onSetDefaultQuality: (Int) -> Unit,
+    onSetAutoDownloadMode: (Boolean) -> Unit,
     onSetOneTapShare: (Boolean) -> Unit,
     onSetDynamicColor: (Boolean) -> Unit,
     onSetReduceBlur: (Boolean) -> Unit,
@@ -89,8 +93,17 @@ fun SettingsScreen(
                     style = MaterialTheme.typography.labelLarge,
                     color = MaterialTheme.colorScheme.onSurface
                 )
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    listOf(2160 to "4K", 1080 to "1080p", 720 to "720p", 480 to "480p").forEach { (h, label) ->
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    listOf(
+                        UserSettings.QUALITY_BEST to "Best",
+                        2160 to "4K",
+                        1080 to "1080p",
+                        720 to "720p",
+                        480 to "480p"
+                    ).forEach { (h, label) ->
                         FilterChip(
                             selected = settings.defaultQuality == h,
                             onClick = { onSetDefaultQuality(h) },
@@ -98,6 +111,13 @@ fun SettingsScreen(
                         )
                     }
                 }
+
+                SettingsSwitchRow(
+                    title = "Auto Mode (In-App)",
+                    subtitle = "Paste a link and leave immediately — DownNet fetches & downloads in the background.",
+                    checked = settings.autoDownloadMode,
+                    onCheckedChange = onSetAutoDownloadMode
+                )
 
                 SettingsSwitchRow(
                     title = "1-Tap Share Mode",
